@@ -113,3 +113,19 @@ describe("viewing stats", () => {
     expect(s.genres[0].name).toBe("Science Fiction");
   });
 });
+
+describe("meta keywords", () => {
+  it("are ignored as taste features", async () => {
+    const { featuresOf } = await import("@/algorithms/features");
+    const f = featuresOf(
+      film({
+        keywords: [
+          { id: 1, name: "duringcreditsstinger" },
+          { id: 2, name: "time travel" },
+        ],
+      }),
+    );
+    expect(f.filter((x) => x.dim === "keyword").map((x) => x.name)).toEqual(["time travel"]);
+    expect(f.find((x) => x.name === "time travel")!.weight).toBe(1);
+  });
+});

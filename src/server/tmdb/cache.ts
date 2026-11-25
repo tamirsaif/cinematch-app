@@ -3,6 +3,7 @@ import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { TmdbError, mapSettled, tmdbGet } from "./client";
+import { isMetaKeyword } from "@/algorithms/features";
 import { storeMovieWith } from "./store";
 import type { TmdbMovieDetails } from "./types";
 
@@ -76,7 +77,9 @@ function toDetail(row: MovieRow): MovieDetail {
     tmdbVoteCount: row.tmdbVoteCount,
     tmdbPopularity: row.tmdbPopularity,
     genres: row.genres.map((g) => ({ id: g.genre.id, name: g.genre.name })),
-    keywords: row.keywords.map((k) => ({ id: k.keyword.id, name: k.keyword.name })),
+    keywords: row.keywords
+      .map((k) => ({ id: k.keyword.id, name: k.keyword.name }))
+      .filter((k) => !isMetaKeyword(k.name)),
     directors: row.credits
       .filter((c) => c.role === "DIRECTOR")
       .map((c) => ({

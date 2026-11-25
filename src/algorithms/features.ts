@@ -32,12 +32,37 @@ export function decadeOf(year: number | null): number | null {
   return year === null ? null : Math.floor(year / 10) * 10;
 }
 
+/**
+ * TMDB keywords that describe the release, not the film's content (credit stingers,
+ * formats, source notes). They'd make "themes" like "duringcreditsstinger", so they're
+ * ignored by the taste profile, recommendations and the movie page.
+ */
+const META_KEYWORDS = new Set([
+  "duringcreditsstinger",
+  "aftercreditsstinger",
+  "post-credits scene",
+  "mid-credits scene",
+  "3d",
+  "imax",
+  "woman director",
+  "remake",
+  "sequel",
+  "prequel",
+  "live action remake",
+  "duplicate",
+]);
+
+export function isMetaKeyword(name: string): boolean {
+  return META_KEYWORDS.has(name.trim().toLowerCase());
+}
+
 export function featuresOf(movie: MovieFeatures): Feature[] {
   const out: Feature[] = [];
   for (const g of movie.genres)
     out.push({ key: PREFIX.genre + g.id, dim: "genre", weight: 1, name: g.name });
-  const kw = movie.keywords.length ? 1 / Math.sqrt(movie.keywords.length) : 0;
-  for (const k of movie.keywords)
+  const keywords = movie.keywords.filter((k) => !isMetaKeyword(k.name));
+  const kw = keywords.length ? 1 / Math.sqrt(keywords.length) : 0;
+  for (const k of keywords)
     out.push({ key: PREFIX.keyword + k.id, dim: "keyword", weight: kw, name: k.name });
   for (const d of movie.directors)
     out.push({ key: PREFIX.director + d.id, dim: "director", weight: 1, name: d.name });

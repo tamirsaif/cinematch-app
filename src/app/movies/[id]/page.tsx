@@ -76,7 +76,7 @@ export default async function MoviePage({ params, searchParams }: PageProps<"/mo
         )}
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--color-stage)_8%,transparent_70%),linear-gradient(to_right,var(--color-stage)_0%,transparent_60%)]" />
         <Container className="flex min-h-[26rem] items-end pt-32 pb-10 md:min-h-[34rem]">
-          <div className="max-w-3xl animate-fade-up">
+          <div className="max-w-3xl animate-fade-up md:ml-[calc(220px+2.5rem)] lg:ml-[calc(240px+2.5rem)]">
             {movie.tagline && <p className="eyebrow mb-4 text-accent/90">{movie.tagline}</p>}
             <h1 className="font-display text-display-xl text-balance">{movie.title}</h1>
             <p className="mt-4 text-sm text-muted">{facts.join("  ·  ")}</p>

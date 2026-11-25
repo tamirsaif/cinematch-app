@@ -137,7 +137,7 @@ const GENRE_PAIR_NAMES: Record<string, string> = {
   "Animation+Family": "animated family films",
   "Animation+Fantasy": "animated fantasy",
   "Adventure+Fantasy": "fantasy epics",
-  "Action+Adventure": "big-screen adventures",
+  "Action+Adventure": "big-screen spectacle",
   "Action+Thriller": "action thrillers",
   "Documentary+Music": "music documentaries",
   "Drama+Music": "music dramas",

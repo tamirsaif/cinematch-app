@@ -2,6 +2,7 @@
  * Pure mapping from TMDB responses to our own shapes. Kept free of I/O so the rules
  * (which credits we keep, how dates parse) are unit-tested.
  */
+import { isMetaKeyword } from "@/algorithms/features";
 import type { TmdbMovieDetails, TmdbMovieSummary } from "./types";
 
 /** How many billed cast members we store per movie. See ARCHITECTURE.md section 6. */
@@ -98,5 +99,7 @@ export function mapCredits(details: TmdbMovieDetails): MappedCredit[] {
 }
 
 export function mapKeywords(details: TmdbMovieDetails) {
-  return (details.keywords?.keywords ?? []).slice(0, KEYWORD_LIMIT);
+  return (details.keywords?.keywords ?? [])
+    .filter((k) => !isMetaKeyword(k.name))
+    .slice(0, KEYWORD_LIMIT);
 }
