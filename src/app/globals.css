@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+/*
+ * CineMatch design tokens ("Projector amber").
+ * One warm near-black stage, ivory type, and a single amber accent used sparingly,
+ * like the beam of a projector. Posters and backdrops supply the rest of the colour.
+ *
+ * Tokens are exposed to Tailwind through @theme, so `bg-surface`, `text-muted`,
+ * `border-line`, `text-accent`, `font-display` etc. all work as utilities.
+ */
+@theme {
+  /* Surfaces, from deepest to most raised */
+  --color-stage: #0e0c0a;
+  --color-surface: #17140f;
+  --color-surface-2: #201c16;
+  --color-surface-3: #2a251d;
+  --color-line: #332d24;
+  --color-line-strong: #4a4236;
+
+  /* Text. `muted` and `subtle` both pass WCAG AA on stage and surface. */
+  --color-ink: #ede6d6;
+  --color-muted: #a39a8b;
+  --color-subtle: #8a8173;
+
+  /* Accent: projector amber. `accent-ink` is the text colour to use on top of it. */
+  --color-accent: #e0a33a;
+  --color-accent-strong: #f0b54f;
+  --color-accent-soft: #e0a33a1f;
+  --color-accent-ink: #1a1206;
+
+  /* Feedback */
+  --color-danger: #e5675a;
+  --color-success: #8fbf7a;
+
+  /* Type families (set by next/font in layout.tsx) */
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Display type scale for titles. UI text uses Tailwind's default scale. */
+  --text-display-xl: clamp(2.75rem, 6vw + 1rem, 5.5rem);
+  --text-display-xl--line-height: 0.95;
+  --text-display-lg: clamp(2.25rem, 3.5vw + 1rem, 3.75rem);
+  --text-display-lg--line-height: 1;
+  --text-display-md: clamp(1.75rem, 2vw + 1rem, 2.5rem);
+  --text-display-md--line-height: 1.1;
+  --text-display-sm: 1.5rem;
+  --text-display-sm--line-height: 1.2;
+
+  /* Small caps-style labels ("eyebrows") above headings */
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1;
+  --text-eyebrow--letter-spacing: 0.18em;
+
+  --radius-card: 0.375rem;
+  --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-up: fade-up 600ms var(--ease-cinema) both;
+  --animate-fade-in: fade-in 400ms ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-stage);
+  }
+
+  body {
+    background: var(--color-stage);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Respect the user's motion preference everywhere, including Tailwind animations. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Display headings: Fraunces with a little optical tightening */
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+  }
+
+  .eyebrow {
+    font-size: var(--text-eyebrow);
+    letter-spacing: var(--text-eyebrow--letter-spacing);
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  /* Subtle film grain over hero backdrops; disabled for reduced motion is unnecessary (static). */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* Text inputs share one look across the app */
+  .field {
+    width: 100%;
+    border-radius: 0.375rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+    transition: border-color 150ms;
+  }
+  .field::placeholder {
+    color: var(--color-subtle);
+  }
+  .field:hover {
+    border-color: var(--color-line-strong);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+}
