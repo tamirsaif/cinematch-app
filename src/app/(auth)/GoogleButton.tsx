@@ -1,7 +1,14 @@
 import { signInWithGoogle } from "./actions";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 
+/**
+ * Google sign-in is off until it's configured in Supabase (docs/SETUP.md §3).
+ * Set NEXT_PUBLIC_GOOGLE_SIGN_IN="true" to show the button.
+ */
+export const googleSignInEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "true";
+
 export function GoogleButton({ next }: { next?: string }) {
+  if (!googleSignInEnabled) return null;
   return (
     <form action={signInWithGoogle}>
       {next && <input type="hidden" name="next" value={next} />}
@@ -31,6 +38,7 @@ export function GoogleButton({ next }: { next?: string }) {
 }
 
 export function Divider() {
+  if (!googleSignInEnabled) return null;
   return (
     <div className="my-6 flex items-center gap-3 text-xs text-subtle">
       <span className="h-px flex-1 bg-line" />

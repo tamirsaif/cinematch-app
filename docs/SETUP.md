@@ -32,7 +32,9 @@ sign-in), and **Vercel** (hosting), plus a GitHub repository.
    (The default templates also work via `/auth/callback`, but only in the same browser.)
 6. "Confirm email" should stay **on** (Authentication → Sign In / Providers → Email).
 
-## 3. Google sign-in
+## 3. Google sign-in (optional, can be done later)
+
+The Google button stays hidden until `NEXT_PUBLIC_GOOGLE_SIGN_IN="true"`.
 
 1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID →
    Web application.
