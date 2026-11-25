@@ -1,0 +1,279 @@
+// CineMatch database schema. See docs/ARCHITECTURE.md section 7 for the reasoning
+// behind each table and index. Table and column names are snake_case in Postgres
+// (@@map / @map) and camelCase in TypeScript.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// The connection URL lives in prisma.config.ts (Prisma 7).
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Users ──────────────────────────────────────────────────────────────────
+
+enum WatchlistVisibility {
+  PUBLIC // anyone who can see the profile
+  FOLLOWERS // accepted followers (and the owner)
+  PRIVATE // the owner only
+}
+
+/// One row per CineMatch user. `id` is the Supabase auth user id.
+model Profile {
+  id                  String              @id @db.Uuid
+  /// Stored lower-case, validated as [a-z0-9_]{3,20}, so uniqueness is case-insensitive.
+  username            String              @unique
+  displayName         String              @map("display_name")
+  bio                 String              @default("")
+  /// Public Storage URL of an uploaded picture. Null means "draw initials".
+  avatarUrl           String?             @map("avatar_url")
+  isPrivate           Boolean             @default(false) @map("is_private")
+  watchlistVisibility WatchlistVisibility @default(PUBLIC) @map("watchlist_visibility")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  watchEntries    WatchEntry[]
+  reviews         Review[]
+  watchlist       WatchlistItem[]
+  favoriteMovies  FavoriteMovie[]
+  favoritePeople  FavoritePerson[]
+  following       Follow[]                 @relation("follower")
+  followers       Follow[]                 @relation("following")
+  recommendations RecommendationSnapshot?
+
+  @@map("profiles")
+}
+
+// ─── TMDB cache ─────────────────────────────────────────────────────────────
+
+/// Cached TMDB movie details. `cachedAt` drives refreshes (see src/server/tmdb/cache.ts).
+model Movie {
+  tmdbId          Int       @id @map("tmdb_id")
+  title           String
+  originalTitle   String?   @map("original_title")
+  releaseDate     DateTime? @map("release_date") @db.Date
+  runtime         Int?
+  overview        String    @default("")
+  tagline         String?
+  posterPath      String?   @map("poster_path")
+  backdropPath    String?   @map("backdrop_path")
+  originalLanguage String?  @map("original_language")
+  tmdbVoteAverage Float     @default(0) @map("tmdb_vote_average")
+  tmdbVoteCount   Int       @default(0) @map("tmdb_vote_count")
+  tmdbPopularity  Float     @default(0) @map("tmdb_popularity")
+  cachedAt        DateTime  @default(now()) @map("cached_at") @db.Timestamptz
+
+  genres         MovieGenre[]
+  keywords       MovieKeyword[]
+  credits        MovieCredit[]
+  watchEntries   WatchEntry[]
+  reviews        Review[]
+  watchlistItems WatchlistItem[]
+  favoritedBy    FavoriteMovie[]
+
+  @@index([releaseDate])
+  @@map("movies")
+}
+
+/// TMDB genre ids are stable, so we use them as our primary key.
+model Genre {
+  id     Int          @id
+  name   String
+  movies MovieGenre[]
+
+  @@map("genres")
+}
+
+model MovieGenre {
+  movieId Int   @map("movie_id")
+  genreId Int   @map("genre_id")
+  movie   Movie @relation(fields: [movieId], references: [tmdbId], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId])
+  @@map("movie_genres")
+}
+
+model Keyword {
+  id     Int            @id
+  name   String
+  movies MovieKeyword[]
+
+  @@map("keywords")
+}
+
+model MovieKeyword {
+  movieId   Int     @map("movie_id")
+  keywordId Int     @map("keyword_id")
+  movie     Movie   @relation(fields: [movieId], references: [tmdbId], onDelete: Cascade)
+  keyword   Keyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, keywordId])
+  @@index([keywordId])
+  @@map("movie_keywords")
+}
+
+model Person {
+  tmdbId      Int     @id @map("tmdb_id")
+  name        String
+  profilePath String? @map("profile_path")
+  /// TMDB's "known_for_department", e.g. "Acting" or "Directing".
+  department  String?
+
+  credits     MovieCredit[]
+  favoritedBy FavoritePerson[]
+
+  @@map("people")
+}
+
+enum CreditRole {
+  DIRECTOR
+  CAST
+}
+
+/// Directors and the top 15 billed cast members of each cached movie.
+model MovieCredit {
+  movieId   Int        @map("movie_id")
+  personId  Int        @map("person_id")
+  role      CreditRole
+  /// Billing order for cast (0 = lead). Null for directors.
+  castOrder Int?       @map("cast_order")
+  character String?
+
+  movie  Movie  @relation(fields: [movieId], references: [tmdbId], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [tmdbId], onDelete: Cascade)
+
+  @@id([movieId, personId, role])
+  @@index([personId])
+  @@map("movie_credits")
+}
+
+// ─── Diary ──────────────────────────────────────────────────────────────────
+
+/// "I watched this", optionally with a rating. A rating implies watched.
+model WatchEntry {
+  userId    String    @map("user_id") @db.Uuid
+  movieId   Int       @map("movie_id")
+  /// 1..10, i.e. half-star steps from 0.5 to 5 stars. Check constraint in the migration.
+  rating    Int?      @db.SmallInt
+  watchedAt DateTime  @default(now()) @map("watched_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie  Movie   @relation(fields: [movieId], references: [tmdbId], onDelete: Restrict)
+  review Review?
+
+  @@id([userId, movieId])
+  @@index([userId, watchedAt(sort: Desc)])
+  @@index([movieId])
+  @@map("watch_entries")
+}
+
+/// A written review. Tied to the author's watch entry through (user_id, movie_id),
+/// so deleting the entry deletes the review.
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  movieId   Int      @map("movie_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  Profile    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie      @relation(fields: [movieId], references: [tmdbId], onDelete: Restrict)
+  entry WatchEntry @relation(fields: [userId, movieId], references: [userId, movieId], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([movieId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("reviews")
+}
+
+model WatchlistItem {
+  userId  String   @map("user_id") @db.Uuid
+  movieId Int      @map("movie_id")
+  addedAt DateTime @default(now()) @map("added_at") @db.Timestamptz
+
+  user  Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie   @relation(fields: [movieId], references: [tmdbId], onDelete: Restrict)
+
+  @@id([userId, movieId])
+  @@index([userId, addedAt(sort: Desc)])
+  @@map("watchlist_items")
+}
+
+// ─── Favourites ─────────────────────────────────────────────────────────────
+
+/// Up to 4 favourite films, shown in order on the profile.
+model FavoriteMovie {
+  userId   String @map("user_id") @db.Uuid
+  movieId  Int    @map("movie_id")
+  position Int    @db.SmallInt
+
+  user  Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie   @relation(fields: [movieId], references: [tmdbId], onDelete: Restrict)
+
+  @@id([userId, position])
+  @@unique([userId, movieId])
+  @@map("favorite_movies")
+}
+
+enum PersonKind {
+  DIRECTOR
+  ACTOR
+}
+
+/// Up to 4 favourite directors and 4 favourite actors.
+model FavoritePerson {
+  userId   String     @map("user_id") @db.Uuid
+  personId Int        @map("person_id")
+  kind     PersonKind
+  position Int        @db.SmallInt
+
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  person Person  @relation(fields: [personId], references: [tmdbId], onDelete: Restrict)
+
+  @@id([userId, kind, position])
+  @@unique([userId, kind, personId])
+  @@map("favorite_people")
+}
+
+// ─── Social ─────────────────────────────────────────────────────────────────
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+/// `follower` follows `following`. Declined requests are deleted, not stored.
+model Follow {
+  followerId  String       @map("follower_id") @db.Uuid
+  followingId String       @map("following_id") @db.Uuid
+  status      FollowStatus
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  follower  Profile @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following Profile @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId, status])
+  @@map("follows")
+}
+
+// ─── Derived data ───────────────────────────────────────────────────────────
+
+/// Cached recommendation results for one user. `fingerprint` summarises the ratings they
+/// were computed from; when it changes (or after 24h) they are recomputed.
+model RecommendationSnapshot {
+  userId      String   @id @map("user_id") @db.Uuid
+  fingerprint String
+  data        Json
+  computedAt  DateTime @default(now()) @map("computed_at") @db.Timestamptz
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("recommendation_snapshots")
+}
