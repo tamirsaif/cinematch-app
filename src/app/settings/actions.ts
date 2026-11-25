@@ -98,13 +98,11 @@ export async function pickerSearchAction(
         .map((m) => ({ id: m.tmdbId, label: m.title, sub: m.year, image: m.posterPath }));
     }
     const people = await searchPeople(q.data);
-    return people
-      .slice(0, 8)
-      .map((p) => ({
-        id: p.id,
-        label: p.name,
-        sub: p.known_for_department ?? null,
-        image: p.profile_path,
-      }));
+    return people.slice(0, 8).map((p) => ({
+      id: p.id,
+      label: p.name,
+      sub: p.known_for_department ?? null,
+      image: p.profile_path,
+    }));
   });
 }

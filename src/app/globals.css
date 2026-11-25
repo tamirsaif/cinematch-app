@@ -28,6 +28,10 @@
   --color-accent-soft: #e0a33a1f;
   --color-accent-ink: #1a1206;
 
+  /* Diverging pole for charts: "dislike" against the amber "like". Validated with the
+     dataviz palette checker against --color-stage (CVD ΔE 24, contrast ≥ 3:1). */
+  --color-cool: #5f8fd6;
+
   /* Feedback */
   --color-danger: #e5675a;
   --color-success: #8fbf7a;

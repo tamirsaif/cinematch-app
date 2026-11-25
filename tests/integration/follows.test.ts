@@ -41,13 +41,19 @@ describe("follow lifecycle", () => {
   it("declining deletes the request so the requester can ask again", async () => {
     await follow(DAN, BOB);
     await follows.respondToRequest(BOB, DAN, false);
-    expect(await getDb().follow.findUnique({ where: { followerId_followingId: { followerId: DAN, followingId: BOB } } })).toBeNull();
+    expect(
+      await getDb().follow.findUnique({
+        where: { followerId_followingId: { followerId: DAN, followingId: BOB } },
+      }),
+    ).toBeNull();
     expect(await follow(DAN, BOB)).toBe("PENDING");
   });
 
   it("going public accepts all pending requests", async () => {
     await follows.setPrivacy(BOB, false);
-    const row = await getDb().follow.findUnique({ where: { followerId_followingId: { followerId: DAN, followingId: BOB } } });
+    const row = await getDb().follow.findUnique({
+      where: { followerId_followingId: { followerId: DAN, followingId: BOB } },
+    });
     expect(row?.status).toBe("ACCEPTED");
     await follows.setPrivacy(BOB, true);
   });
