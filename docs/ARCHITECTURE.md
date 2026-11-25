@@ -261,3 +261,19 @@ service-role key are read only in files that import `server-only`.
 - **2026-11-24** Attribution notice uses the wording from TMDB's terms (section 3), which
   is slightly longer than the wording in the brief.
 - **2026-11-24** Offline evaluation will use MovieLens because of TMDB's ML clause.
+- **2026-11-24** Integration tests use PGlite through `pglite-prisma-adapter` (test-only
+  dependency). A socket-based setup with the production `pg` adapter was tried first but
+  dropped connections after constraint errors.
+- **2026-11-24** Rate limiting: 60 server-action mutations per user per minute, in
+  memory per server instance (`src/lib/rate-limit.ts`). Auth endpoints rely on
+  Supabase's built-in limits.
+- **2026-11-24** Security headers set in `next.config.ts` (frame-ancestors none,
+  nosniff, referrer policy, permissions policy). A strict script CSP is not used because
+  Next.js needs inline scripts.
+- **2026-11-24** Demo seed users are profiles without auth accounts, with generated
+  (seeded, reproducible) ratings from persona preferences. `storeMovieWith` lives in
+  `src/server/tmdb/store.ts` (no `server-only`) so the seed can reuse it.
+- **2026-11-24** Migrations are applied manually (`npm run db:deploy`), not during the
+  Vercel build, so a bad migration never ships as a side effect of a push.
+- **2026-11-24** Not built (future work): blocking users, account deletion UI,
+  notifications, collaborative filtering.

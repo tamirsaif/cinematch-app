@@ -21,6 +21,26 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Baseline security headers. A strict script CSP is left out because Next.js relies on
+  // inline scripts; framing is blocked instead (clickjacking), plus the usual hardening.
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com https://*.supabase.co",
+          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   experimental: {
     serverActions: {
       // Avatar uploads go through a server action; allow ~2 MB files plus form overhead.

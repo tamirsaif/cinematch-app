@@ -14,9 +14,16 @@ beforeAll(async () => {
   await makeUser(db, 1, { username: "myself" });
   await makeUser(db, 2, { username: "twin" });
   await makeUser(db, 3, { username: "secret", isPrivate: true });
-  await db.genre.createMany({ data: [{ id: 18, name: "Drama" }, { id: 35, name: "Comedy" }] });
+  await db.genre.createMany({
+    data: [
+      { id: 18, name: "Drama" },
+      { id: 35, name: "Comedy" },
+    ],
+  });
   for (let i = 1; i <= 10; i++) {
-    await db.movie.create({ data: { tmdbId: i, title: `Film ${i}`, genres: { create: { genreId: i % 2 ? 18 : 35 } } } });
+    await db.movie.create({
+      data: { tmdbId: i, title: `Film ${i}`, genres: { create: { genreId: i % 2 ? 18 : 35 } } },
+    });
     for (const user of [ME, PUBLIC_TWIN, PRIVATE_TWIN]) {
       await db.watchEntry.create({ data: { userId: user, movieId: i, rating: i % 2 ? 9 : 3 } });
     }
@@ -38,7 +45,9 @@ describe("compatibility service", () => {
   });
 
   it("works once the follow is accepted", async () => {
-    await getDb().follow.create({ data: { followerId: ME, followingId: PRIVATE_TWIN, status: "ACCEPTED" } });
+    await getDb().follow.create({
+      data: { followerId: ME, followingId: PRIVATE_TWIN, status: "ACCEPTED" },
+    });
     expect((await getCompatibility(ME, "secret")).status).toBe("ok");
   });
 

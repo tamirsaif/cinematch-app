@@ -3,7 +3,7 @@ import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { TmdbError, mapSettled, tmdbGet } from "./client";
-import { mapCredits, mapKeywords, parseDate } from "./mappers";
+import { storeMovieWith } from "./store";
 import type { TmdbMovieDetails } from "./types";
 
 /**
@@ -109,67 +109,9 @@ async function fetchDetails(tmdbId: number): Promise<TmdbMovieDetails | null> {
   }
 }
 
-/** Write one TMDB details response into the cache tables, replacing old join rows. */
-export async function storeMovie(details: TmdbMovieDetails): Promise<void> {
-  const credits = mapCredits(details);
-  const keywords = mapKeywords(details);
-  const movieData = {
-    title: details.title,
-    originalTitle: details.original_title ?? null,
-    releaseDate: parseDate(details.release_date),
-    runtime: details.runtime || null,
-    overview: details.overview ?? "",
-    tagline: details.tagline || null,
-    posterPath: details.poster_path,
-    backdropPath: details.backdrop_path,
-    originalLanguage: details.original_language ?? null,
-    tmdbVoteAverage: details.vote_average ?? 0,
-    tmdbVoteCount: details.vote_count ?? 0,
-    tmdbPopularity: details.popularity ?? 0,
-    cachedAt: new Date(),
-  };
-
-  await db.$transaction(async (tx) => {
-    await tx.movie.upsert({
-      where: { tmdbId: details.id },
-      create: { tmdbId: details.id, ...movieData },
-      update: movieData,
-    });
-    // Lookup tables: insert anything new, keep what exists.
-    await tx.genre.createMany({
-      data: details.genres.map((g) => ({ id: g.id, name: g.name })),
-      skipDuplicates: true,
-    });
-    await tx.keyword.createMany({ data: keywords, skipDuplicates: true });
-    await tx.person.createMany({
-      data: credits.map((c) => ({
-        tmdbId: c.personId,
-        name: c.name,
-        profilePath: c.profilePath,
-        department: c.department,
-      })),
-      skipDuplicates: true,
-    });
-    // Join tables: replace wholesale so removed credits/genres disappear on refresh.
-    await tx.movieGenre.deleteMany({ where: { movieId: details.id } });
-    await tx.movieKeyword.deleteMany({ where: { movieId: details.id } });
-    await tx.movieCredit.deleteMany({ where: { movieId: details.id } });
-    await tx.movieGenre.createMany({
-      data: details.genres.map((g) => ({ movieId: details.id, genreId: g.id })),
-    });
-    await tx.movieKeyword.createMany({
-      data: keywords.map((k) => ({ movieId: details.id, keywordId: k.id })),
-    });
-    await tx.movieCredit.createMany({
-      data: credits.map((c) => ({
-        movieId: details.id,
-        personId: c.personId,
-        role: c.role,
-        castOrder: c.castOrder,
-        character: c.character,
-      })),
-    });
-  });
+/** Write one TMDB details response into the cache tables. */
+export function storeMovie(details: TmdbMovieDetails) {
+  return storeMovieWith(db, details);
 }
 
 async function refreshMovie(tmdbId: number) {
