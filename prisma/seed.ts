@@ -39,16 +39,17 @@ async function tmdb<T>(path: string, params: Record<string, string | number> = {
   const url = new URL(`https://api.themoviedb.org/3${path}`);
   for (const [k, v] of Object.entries({ language: "en-US", ...params }))
     url.searchParams.set(k, String(v));
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
     if (res.ok) return (await res.json()) as T;
-    if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 1500));
+    // Retry rate limits (429) and TMDB's own temporary failures (5xx), backing off.
+    if (res.status === 429 || res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
       continue;
     }
     throw new Error(`TMDB ${path}: ${res.status}`);
   }
-  throw new Error(`TMDB ${path}: rate limited`);
+  throw new Error(`TMDB ${path}: still failing after retries`);
 }
 
 /** Deterministic PRNG (mulberry32) so seeds are reproducible. */
@@ -354,8 +355,13 @@ async function collectCatalogue(): Promise<number[]> {
     ]);
   }
   for (const [path, params] of lists) {
-    const page = await tmdb<TmdbPaged<TmdbMovieSummary>>(path, params);
-    for (const m of page.results.slice(0, 14)) if (!m.adult) ids.add(m.id);
+    try {
+      const page = await tmdb<TmdbPaged<TmdbMovieSummary>>(path, params);
+      for (const m of page.results.slice(0, 14)) if (!m.adult) ids.add(m.id);
+    } catch (e) {
+      // One flaky TMDB list shouldn't stop the seed; we just get fewer films.
+      console.warn(`  skipped ${path} ${JSON.stringify(params)}: ${(e as Error).message}`);
+    }
   }
   return [...ids];
 }
@@ -368,11 +374,15 @@ async function main() {
   for (let i = 0; i < ids.length; i += 6) {
     await Promise.all(
       ids.slice(i, i + 6).map(async (id) => {
-        const details = await tmdb<TmdbMovieDetails>(`/movie/${id}`, {
-          append_to_response: "credits,keywords",
-        });
-        await storeMovieWith(db, details);
-        done++;
+        try {
+          const details = await tmdb<TmdbMovieDetails>(`/movie/${id}`, {
+            append_to_response: "credits,keywords",
+          });
+          await storeMovieWith(db, details);
+          done++;
+        } catch (e) {
+          console.warn(`\n  skipped film ${id}: ${(e as Error).message}`);
+        }
       }),
     );
     process.stdout.write(`\r  ${done}/${ids.length}`);
