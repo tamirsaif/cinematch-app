@@ -11,13 +11,13 @@ Shared vocabulary:
 - **Feature**: something a film "has", with a string key and a weight
   (`src/algorithms/features.ts`):
 
-  | Dimension | Key | Weight per film |
-  |---|---|---|
-  | genre | `g:<tmdb genre id>` | 1 |
-  | keyword (theme) | `k:<tmdb keyword id>` | 1 / √(number of keywords on the film) |
-  | director | `d:<tmdb person id>` | 1 |
-  | actor | `a:<tmdb person id>` | 1.0 for billing 0–2, 0.5 for 3–7, 0.2 after |
-  | decade | `y:1990` | 1 |
+  | Dimension       | Key                   | Weight per film                             |
+  | --------------- | --------------------- | ------------------------------------------- |
+  | genre           | `g:<tmdb genre id>`   | 1                                           |
+  | keyword (theme) | `k:<tmdb keyword id>` | 1 / √(number of keywords on the film)       |
+  | director        | `d:<tmdb person id>`  | 1                                           |
+  | actor           | `a:<tmdb person id>`  | 1.0 for billing 0–2, 0.5 for 3–7, 0.2 after |
+  | decade          | `y:1990`              | 1                                           |
 
   Keyword weights shrink with the count so a film tagged with 20 themes doesn't outweigh
   its genres. Lead actors say more about a film than the 12th-billed ones.
@@ -51,15 +51,14 @@ several consistent ratings before its affinity becomes large. (This is the same 
 a Bayesian average.)
 
 **Step 3: summary.** `summarizeTaste` ranks features per dimension (features seen in
-fewer than 2 films are hidden), finds the genre *pairs* that recur in liked films
+fewer than 2 films are hidden), finds the genre _pairs_ that recur in liked films
 ("Mystery + Thriller" → "puzzle-box thrillers"), and writes traits such as "Rates
 Denis Villeneuve's films above their own average" or "A tough critic". Below 5 films it
 says nothing rather than guess.
 
-**Worked example** (from the tests): a harsh rater (mean 5.3) rates *Arrival* and
-*Blade Runner 2049* 8, *Interstellar* 7, *Tenet* 6, two Apatow comedies 2, *Halloween*
-4. Drama comes out on top (every drama was rated 7+), Science Fiction second (dragged
-down by the lukewarm *Tenet*), Comedy at the bottom, Villeneuve as the top director.
+**Worked example** (from the tests): a harsh rater (mean 5.3) rates _Arrival_ and
+_Blade Runner 2049_ 8, _Interstellar_ 7, _Tenet_ 6, two Apatow comedies 2, _Halloween_ 4. Drama comes out on top (every drama was rated 7+), Science Fiction second (dragged
+down by the lukewarm _Tenet_), Comedy at the bottom, Villeneuve as the top director.
 
 ---
 
@@ -91,7 +90,8 @@ score     = content + 0.15 · prior
 **Diversity:** walking the list best-first, at most 2 films per director.
 
 **Reasons:** each result explains itself:
-1. *"Because you rated X and Y highly"*: the liked diary films with the most weighted
+
+1. _"Because you rated X and Y highly"_: the liked diary films with the most weighted
    feature overlap (directors ×3, keywords ×2, actors ×1.5, genres ×1), requiring a
    real resemblance, not just one shared genre.
 2. The strongest contributing director, actor, themes and genres.
@@ -111,17 +111,17 @@ learning the dimension weights from the offline evaluation.
 
 Four components, each in [0, 1] and each with its own sentence of explanation:
 
-| Component | Weight | How |
-|---|---|---|
-| Rating agreement | 0.40 | Films both rated. Centre each rating on its rater's mean; per film `1 − min(1, |Δa − Δb| / 5)`; average. |
-| Genre preferences | 0.20 | Cosine similarity of the genre-affinity vectors, mapped from [−1, 1] to [0, 1]. |
-| Directors & actors | 0.15 | Explicit favourites ∪ top-5 liked directors and actors. Jaccard ×2, capped at 1. |
-| Overall taste | 0.25 | Cosine similarity of the full taste vectors (all dimensions), mapped to [0, 1]. |
+| Component          | Weight | How                                                                              |
+| ------------------ | ------ | -------------------------------------------------------------------------------- |
+| Rating agreement   | 0.40   | Films both rated. Centre each rating on its rater's mean; per film `1 − min(1,   | Δa − Δb | / 5)`; average. |
+| Genre preferences  | 0.20   | Cosine similarity of the genre-affinity vectors, mapped from [−1, 1] to [0, 1].  |
+| Directors & actors | 0.15   | Explicit favourites ∪ top-5 liked directors and actors. Jaccard ×2, capped at 1. |
+| Overall taste      | 0.25   | Cosine similarity of the full taste vectors (all dimensions), mapped to [0, 1].  |
 
 A component with no data (e.g. no shared films) is dropped and the weights are
 renormalised.
 
-Centring matters: a harsh and a generous rater who *rank* films the same way agree
+Centring matters: a harsh and a generous rater who _rank_ films the same way agree
 fully (tested).
 
 ### Confidence

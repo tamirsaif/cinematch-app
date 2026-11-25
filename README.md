@@ -39,12 +39,12 @@ npm run db:seed              # optional demo films and users
 npm run dev
 ```
 
-| Command | What it does |
-|---|---|
-| `npm test` | unit + integration tests (no accounts needed) |
-| `npm run typecheck` / `npm run lint` | static checks |
-| `npm run build` | production build |
-| `python3 notebooks/evaluate_recommender.py --synthetic` | recommender evaluation |
+| Command                                                 | What it does                                  |
+| ------------------------------------------------------- | --------------------------------------------- |
+| `npm test`                                              | unit + integration tests (no accounts needed) |
+| `npm run typecheck` / `npm run lint`                    | static checks                                 |
+| `npm run build`                                         | production build                              |
+| `python3 notebooks/evaluate_recommender.py --synthetic` | recommender evaluation                        |
 
 Full account setup (Supabase, TMDB, Google, Vercel): [`docs/SETUP.md`](docs/SETUP.md).
 

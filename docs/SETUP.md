@@ -19,7 +19,7 @@ sign-in), and **Vercel** (hosting), plus a GitHub repository.
 3. **Connect** (top bar) → ORMs / connection strings:
    - Transaction pooler (port **6543**) → `DATABASE_URL`
    - Session pooler (port **5432**) → `DIRECT_URL`
-   Replace `[YOUR-PASSWORD]` with the database password.
+     Replace `[YOUR-PASSWORD]` with the database password.
 4. **Authentication → URL Configuration**:
    - Site URL: your production URL (e.g. `https://cinematch.vercel.app`)
    - Redirect URLs: add `http://localhost:3000/**` and `https://*-<your-vercel-team>.vercel.app/**`

@@ -6,17 +6,17 @@ extended the brief in `docs/PROJECT.md`. Algorithms are documented separately in
 
 ## 1. Stack
 
-| Layer | Choice | Notes |
-|---|---|---|
-| Framework | Next.js 16 (App Router), React 19, TypeScript | Server Components by default; mutations are server actions |
-| Styling | Tailwind CSS v4 + tokens in `src/app/globals.css` | No component library |
-| Database | PostgreSQL on Supabase | |
-| ORM | Prisma 7 with the `pg` driver adapter | Prisma 7 needs a driver adapter; `@prisma/adapter-pg` is the official one |
-| Auth | Supabase Auth via `@supabase/ssr` | Email + password, Google OAuth |
-| Storage | Supabase Storage, public `avatars` bucket | Uploads go through our server only |
-| Validation | zod 4 | Every server action and route handler parses its input |
-| Tests | Vitest | Pure unit tests, plus integration tests against an in-process Postgres (PGlite) |
-| Hosting | Vercel (app) + Supabase (data) | |
+| Layer      | Choice                                            | Notes                                                                           |
+| ---------- | ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router), React 19, TypeScript     | Server Components by default; mutations are server actions                      |
+| Styling    | Tailwind CSS v4 + tokens in `src/app/globals.css` | No component library                                                            |
+| Database   | PostgreSQL on Supabase                            |                                                                                 |
+| ORM        | Prisma 7 with the `pg` driver adapter             | Prisma 7 needs a driver adapter; `@prisma/adapter-pg` is the official one       |
+| Auth       | Supabase Auth via `@supabase/ssr`                 | Email + password, Google OAuth                                                  |
+| Storage    | Supabase Storage, public `avatars` bucket         | Uploads go through our server only                                              |
+| Validation | zod 4                                             | Every server action and route handler parses its input                          |
+| Tests      | Vitest                                            | Pure unit tests, plus integration tests against an in-process Postgres (PGlite) |
+| Hosting    | Vercel (app) + Supabase (data)                    |                                                                                 |
 
 ### Deliberate deviations from framework defaults
 
@@ -86,11 +86,12 @@ So even a leaked anon key exposes no data. The migration `rls_deny_all` does thi
 also revokes table privileges from `anon`/`authenticated` for good measure.
 
 **Two connection strings.**
-- `DATABASE_URL` is the *pooled* connection (Supavisor transaction mode, port 6543).
+
+- `DATABASE_URL` is the _pooled_ connection (Supavisor transaction mode, port 6543).
   Vercel runs many short-lived serverless functions; each would otherwise open its own
   Postgres connection and quickly exhaust the database's connection limit. The pooler
   multiplexes them.
-- `DIRECT_URL` is a *session* connection (port 5432). `prisma migrate` needs session
+- `DIRECT_URL` is a _session_ connection (port 5432). `prisma migrate` needs session
   features (advisory locks, multi-statement transactions) that transaction pooling lacks.
   It is used only by the Prisma CLI (`prisma.config.ts`).
 
@@ -121,11 +122,11 @@ All rules live in `src/server/access/`. See the comments in `policy.ts` for deta
 
 ### Who can see what
 
-| Viewer | Public profile | Private profile |
-|---|---|---|
-| Owner | everything | everything |
-| Accepted follower | everything (watchlist per setting) | everything (watchlist per setting) |
-| Pending requester, stranger, signed-out visitor | everything (watchlist per setting) | **minimal card only** |
+| Viewer                                          | Public profile                     | Private profile                    |
+| ----------------------------------------------- | ---------------------------------- | ---------------------------------- |
+| Owner                                           | everything                         | everything                         |
+| Accepted follower                               | everything (watchlist per setting) | everything (watchlist per setting) |
+| Pending requester, stranger, signed-out visitor | everything (watchlist per setting) | **minimal card only**              |
 
 **Minimal card** (chosen by the product owner): username, display name, avatar, follower
 and following counts, a lock notice, and a follow/request button. No bio, favourites,
@@ -137,16 +138,16 @@ access further and never widens it: a private account's watchlist is never publi
 
 ### Leak checklist (each is enforced in a service, not the UI)
 
-| Surface | Rule |
-|---|---|
-| User search | Returns only minimal-card fields for everybody, so private accounts can appear without leaking anything. |
-| Reviews on a movie page | Query filter `visibleAuthorFilter(viewer)`: author is public, is the viewer, or the viewer is an accepted follower. |
-| Movie average rating | Aggregate over **all** users (an average reveals no individual), shown only once 3+ people have rated it, so no single rating can be read off. |
-| Follower / following lists | Visible only if the list owner's profile is fully visible. Entries show minimal-card fields only. |
-| Activity feed | Built only from people the viewer follows with status `ACCEPTED`. |
-| Recommendations | Computed from the viewer's own data only. (Future collaborative filtering would use aggregates.) |
-| Compatibility | Computed only if the viewer can fully view the target. Otherwise no data is loaded at all. |
-| API / server action responses | Services return DTOs built from the policy, never raw Prisma rows. |
+| Surface                       | Rule                                                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| User search                   | Returns only minimal-card fields for everybody, so private accounts can appear without leaking anything.                                       |
+| Reviews on a movie page       | Query filter `visibleAuthorFilter(viewer)`: author is public, is the viewer, or the viewer is an accepted follower.                            |
+| Movie average rating          | Aggregate over **all** users (an average reveals no individual), shown only once 3+ people have rated it, so no single rating can be read off. |
+| Follower / following lists    | Visible only if the list owner's profile is fully visible. Entries show minimal-card fields only.                                              |
+| Activity feed                 | Built only from people the viewer follows with status `ACCEPTED`.                                                                              |
+| Recommendations               | Computed from the viewer's own data only. (Future collaborative filtering would use aggregates.)                                               |
+| Compatibility                 | Computed only if the viewer can fully view the target. Otherwise no data is loaded at all.                                                     |
+| API / server action responses | Services return DTOs built from the policy, never raw Prisma rows.                                                                             |
 
 ### Follow lifecycle
 
@@ -217,19 +218,19 @@ Changes from the draft in the brief:
 
 ### Indexes and why
 
-| Index | Serves |
-|---|---|
-| `profiles(username)` unique | profile URLs, uniqueness |
-| `profiles(username text_pattern_ops)` | prefix search `ILIKE 'abc%'` for user search |
-| `watch_entries(user_id, watched_at desc)` | a user's diary / watched list, activity |
-| `watch_entries(movie_id)` | average rating per movie |
-| `reviews(movie_id, created_at desc)` | reviews on a movie page, newest first |
-| `reviews(user_id, created_at desc)` | a user's reviews |
-| `watchlist_items(user_id, added_at desc)` | a user's watchlist |
-| `follows` PK `(follower_id, following_id)` | "who do I follow", follow-state lookups |
-| `follows(following_id, status)` | "who follows me", pending requests, follower counts |
-| `movie_credits(person_id)` | filmography lookups for favourite people |
-| `movie_genres(genre_id)`, `movie_keywords(keyword_id)` | discovery by genre/theme from our cache |
+| Index                                                  | Serves                                              |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| `profiles(username)` unique                            | profile URLs, uniqueness                            |
+| `profiles(username text_pattern_ops)`                  | prefix search `ILIKE 'abc%'` for user search        |
+| `watch_entries(user_id, watched_at desc)`              | a user's diary / watched list, activity             |
+| `watch_entries(movie_id)`                              | average rating per movie                            |
+| `reviews(movie_id, created_at desc)`                   | reviews on a movie page, newest first               |
+| `reviews(user_id, created_at desc)`                    | a user's reviews                                    |
+| `watchlist_items(user_id, added_at desc)`              | a user's watchlist                                  |
+| `follows` PK `(follower_id, following_id)`             | "who do I follow", follow-state lookups             |
+| `follows(following_id, status)`                        | "who follows me", pending requests, follower counts |
+| `movie_credits(person_id)`                             | filmography lookups for favourite people            |
+| `movie_genres(genre_id)`, `movie_keywords(keyword_id)` | discovery by genre/theme from our cache             |
 
 ### Pagination
 
