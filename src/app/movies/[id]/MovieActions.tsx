@@ -47,7 +47,7 @@ export function MovieActions({ movieId, initial }: { movieId: number; initial: A
   }
 
   return (
-    <div className="rounded-card border border-line bg-surface/80 p-5">
+    <div className="rounded-xl border border-line bg-surface/80 p-6">
       <div className="grid grid-cols-2 gap-2">
         <ToggleButton
           active={state.watched}

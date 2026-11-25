@@ -23,7 +23,7 @@ export function CommunityRating({
 }) {
   const max = Math.max(1, ...(stats.histogram ?? [1]));
   return (
-    <div className="rounded-card border border-line p-5">
+    <div className="rounded-xl border border-line p-6">
       <p className="eyebrow mb-4">On CineMatch</p>
       {stats.average != null && stats.histogram ? (
         <>
