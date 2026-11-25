@@ -55,11 +55,50 @@
   --text-eyebrow--line-height: 1;
   --text-eyebrow--letter-spacing: 0.18em;
 
-  --radius-card: 0.375rem;
+  --radius-card: 0.5rem;
   --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-fade-up: fade-up 600ms var(--ease-cinema) both;
   --animate-fade-in: fade-in 400ms ease-out both;
+  --animate-palette-in: palette-in 220ms var(--ease-cinema) both;
+  --animate-page-in: fade-in 280ms ease-out both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-drift-left: drift-left 120s linear infinite;
+  --animate-drift-right: drift-right 140s linear infinite;
+
+  @keyframes palette-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Loading placeholder: a soft light sweep, quieter than a pulse */
+  @keyframes shimmer {
+    0% {
+      background-position: 150% 0;
+    }
+    100% {
+      background-position: -50% 0;
+    }
+  }
+  /* The landing page poster wall: each row slides half its (duplicated) width */
+  @keyframes drift-left {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes drift-right {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 
   @keyframes fade-up {
     from {
@@ -91,7 +130,8 @@
     background: var(--color-stage);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "cv11", "ss01", "ss03";
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -135,14 +175,39 @@
     color: var(--color-muted);
   }
 
-  /* Subtle film grain over hero backdrops; disabled for reduced motion is unnecessary (static). */
+  /* Subtle film grain over hero backdrops. It sits BEHIND the text (z-index -1 inside an
+     isolated hero), so it textures the image without greying out the type. */
   .grain::after {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: -1;
     pointer-events: none;
     opacity: 0.06;
+    /* Fade the grain out toward the bottom so the hero melts into the page. */
+    mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* Placeholder surface while an image or block loads */
+  .skeleton {
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in oklab, var(--color-ink) 5%, transparent) 50%,
+        transparent 70%
+      )
+      var(--color-surface-2);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  /* Hide scrollbars on horizontal rails while keeping them scrollable */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   /* Text inputs share one look across the app */

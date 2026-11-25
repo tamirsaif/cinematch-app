@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { searchMovies } from "@/server/tmdb/lists";
 import { searchUsers } from "@/server/services/users";
 import { cn } from "@/lib/cn";
+import { LiveSearchField } from "./LiveSearchField";
 
 export const metadata: Metadata = { title: "Search" };
 
@@ -29,35 +30,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <Container className="py-14">
-      <form role="search" action="/search" className="max-w-2xl">
-        <label htmlFor="q" className="eyebrow mb-3 block">
-          Search
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="q"
-            name="q"
-            defaultValue={q}
-            autoFocus={!q}
-            placeholder={
-              tab === "people" ? "Find people by name or @username" : "Search films by title"
-            }
-            className="field h-14 font-display text-xl"
-          />
-          {tab === "people" && <input type="hidden" name="type" value="people" />}
-          {tab === "films" && (
-            <input
-              name="year"
-              defaultValue={yearMatch}
-              inputMode="numeric"
-              pattern="\d{4}"
-              placeholder="Year"
-              aria-label="Release year (optional)"
-              className="field h-14 w-24"
-            />
-          )}
-        </div>
-      </form>
+      <p className="eyebrow mb-4">Search</p>
+      <LiveSearchField key={tab} initialQuery={q} initialYear={yearMatch} tab={tab} />
 
       <nav className="mt-8 flex gap-6 border-b border-line text-sm" aria-label="Search type">
         {(["films", "people"] as const).map((t) => (
@@ -84,7 +58,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           )
         ) : (
           <EmptyState title="What are you looking for?">
-            Search for a film, or switch to People to find friends.
+            Start typing: results appear as you go. Switch to People to find friends.
           </EmptyState>
         )}
       </div>

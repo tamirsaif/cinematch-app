@@ -233,3 +233,32 @@ function parseCursor(cursor?: string): { date: Date; id: number } | null {
   const n = Number(id);
   return Number.isNaN(date.getTime()) || !Number.isInteger(n) ? null : { date, id: n };
 }
+
+/**
+ * Backdrop for the profile banner: the user's #1 favourite film (or, failing that, their
+ * highest-rated one). Part of the full profile, so it's only returned with full access;
+ * a private profile's banner would reveal their taste.
+ */
+export async function getProfileBanner(
+  username: string,
+  viewerId: string | null,
+): Promise<string | null> {
+  const loaded = await loadProfile(username, viewerId);
+  if (!loaded?.access.canViewFull) return null;
+  const fav = await db.favoriteMovie.findFirst({
+    where: { userId: loaded.profile.id, movie: { backdropPath: { not: null } } },
+    orderBy: { position: "asc" },
+    select: { movie: { select: { backdropPath: true } } },
+  });
+  if (fav) return fav.movie.backdropPath;
+  const top = await db.watchEntry.findFirst({
+    where: {
+      userId: loaded.profile.id,
+      rating: { not: null },
+      movie: { backdropPath: { not: null } },
+    },
+    orderBy: [{ rating: "desc" }, { watchedAt: "desc" }],
+    select: { movie: { select: { backdropPath: true } } },
+  });
+  return top?.movie.backdropPath ?? null;
+}

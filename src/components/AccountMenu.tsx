@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getViewerState } from "@/server/auth/session";
+import { pendingRequestCount } from "@/server/services/follows";
 import { signOut } from "@/app/(auth)/actions";
-import { Avatar } from "./ui/Avatar";
 import { LinkButton } from "./ui/Button";
+import { AccountDropdown } from "./AccountDropdown";
 
 /** Right side of the header: sign-in links, or the viewer's avatar menu. */
 export async function AccountMenu() {
@@ -10,51 +11,26 @@ export async function AccountMenu() {
   if (!user) {
     return (
       <>
-        <Link href="/login" className="text-sm text-muted hover:text-ink">
+        <Link
+          href="/login"
+          className="hidden px-2 text-[0.8125rem] text-muted transition-colors hover:text-ink sm:inline"
+        >
           Sign in
         </Link>
-        <LinkButton href="/signup" size="sm">
-          Join
+        <LinkButton href="/signup" size="sm" className="rounded-full px-4">
+          <span className="sm:hidden">Sign in</span>
+          <span className="hidden sm:inline">Join free</span>
         </LinkButton>
       </>
     );
   }
-  if (!viewer)
+  if (!viewer) {
     return (
-      <LinkButton href="/onboarding" size="sm">
+      <LinkButton href="/onboarding" size="sm" className="rounded-full">
         Finish setup
       </LinkButton>
     );
-
-  return (
-    <details className="group relative">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full [&::-webkit-details-marker]:hidden">
-        <Avatar name={viewer.displayName} seed={viewer.username} src={viewer.avatarUrl} size="sm" />
-        <span className="sr-only">Account menu</span>
-      </summary>
-      <div className="absolute right-0 mt-2 w-52 animate-fade-in overflow-hidden rounded-md border border-line bg-surface py-1 text-sm shadow-2xl">
-        <p className="truncate px-4 pt-2 pb-3 text-xs text-subtle">@{viewer.username}</p>
-        <MenuLink href={`/u/${viewer.username}`}>Profile</MenuLink>
-        <MenuLink href="/home">Home</MenuLink>
-        <MenuLink href="/requests">Follow requests</MenuLink>
-        <MenuLink href="/settings">Settings</MenuLink>
-        <form action={signOut} className="mt-1 border-t border-line pt-1">
-          <button
-            type="submit"
-            className="w-full px-4 py-2 text-left text-muted hover:bg-surface-2 hover:text-ink"
-          >
-            Sign out
-          </button>
-        </form>
-      </div>
-    </details>
-  );
-}
-
-function MenuLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="block px-4 py-2 text-muted hover:bg-surface-2 hover:text-ink">
-      {children}
-    </Link>
-  );
+  }
+  const requests = viewer.isPrivate ? await pendingRequestCount(viewer.id).catch(() => 0) : 0;
+  return <AccountDropdown viewer={viewer} requests={requests} signOutAction={signOut} />;
 }

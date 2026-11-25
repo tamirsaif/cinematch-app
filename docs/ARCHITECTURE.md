@@ -278,3 +278,12 @@ service-role key are read only in files that import `server-only`.
   Vercel build, so a bad migration never ships as a side effect of a push.
 - **2026-11-24** Not built (future work): blocking users, account deletion UI,
   notifications, collaborative filtering.
+
+- **2026-11-25** UI v2 (see `docs/DESIGN.md`): instant search palette backed by
+  `GET /api/search` (rate limited per IP; people results use minimal-card fields only),
+  live search page, poster-wall landing page with previews computed from public demo
+  profiles (`src/server/services/showcase.ts`, cached 1 hour), edge-to-edge heroes,
+  profile banners from the #1 favourite film (full access only; tested).
+- **2026-11-25** Images use a custom `next/image` loader (`src/lib/image-loader.ts`) that
+  requests the right fixed size straight from TMDB's CDN instead of Vercel's optimiser:
+  faster first views and no Vercel image-optimisation quota on the free plan.

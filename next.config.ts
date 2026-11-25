@@ -6,6 +6,9 @@ import type { NextConfig } from "next";
 // (see docs/ARCHITECTURE.md, "TMDB cache").
 const nextConfig: NextConfig = {
   images: {
+    // TMDB serves fixed sizes from its own CDN; see src/lib/image-loader.ts.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
     // Posters, backdrops and headshots come straight from TMDB's image CDN.
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org", pathname: "/t/p/**" },

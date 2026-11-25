@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { AccountMenu } from "@/components/AccountMenu";
-import { Suspense } from "react";
 import "./globals.css";
 
 // Fraunces is a variable serif with an optical-size axis: big titles get the
@@ -35,13 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteHeader
-          account={
-            <Suspense fallback={<span className="size-8 rounded-full bg-surface-2" />}>
-              <AccountMenu />
-            </Suspense>
-          }
-        />
+        <SiteHeader />
         <main id="main" className="flex-1">
           {children}
         </main>

@@ -7,7 +7,9 @@ import { LinkButton } from "@/components/ui/Button";
 import { FollowButton } from "@/components/FollowButton";
 import { LockGlyph } from "@/components/UserRow";
 import { getViewer } from "@/server/auth/session";
-import { loadProfile, profileHeaderDto } from "@/server/services/profile-view";
+import { getProfileBanner, loadProfile, profileHeaderDto } from "@/server/services/profile-view";
+import { FadeImage } from "@/components/ui/FadeImage";
+import { backdropUrl } from "@/lib/images";
 import { ProfileTabs } from "./ProfileTabs";
 import { CompatibilityBadge } from "./CompatibilityBadge";
 import { Suspense } from "react";
@@ -29,18 +31,35 @@ export default async function ProfileLayout({ params, children }: LayoutProps<"/
   if (!loaded) notFound();
   const p = profileHeaderDto(loaded);
   const isOwner = p.access.relationship === "owner";
+  const banner = await getProfileBanner(username, viewer?.id ?? null);
 
   return (
-    <div>
-      <div className="border-b border-line bg-[radial-gradient(ellipse_at_top,var(--color-surface-2),transparent_70%)]">
-        <Container className="pt-14 pb-0">
+    <div className="-mt-16">
+      <div className="relative isolate overflow-hidden border-b border-line">
+        {/* Banner: the backdrop of their #1 favourite film, heavily scrimmed. */}
+        {banner ? (
+          <>
+            <FadeImage
+              src={backdropUrl(banner, "w1280")!}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="-z-20 object-cover object-[center_30%] opacity-60"
+            />
+            <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--color-stage)_15%,color-mix(in_oklab,var(--color-stage)_70%,transparent)_55%,color-mix(in_oklab,var(--color-stage)_40%,transparent)_100%)]" />
+          </>
+        ) : (
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,var(--color-surface-2),transparent_70%)]" />
+        )}
+        <Container className="pt-36 pb-0 sm:pt-44">
           <div className="flex flex-col gap-8 md:flex-row md:items-end">
             <Avatar
               name={p.displayName}
               seed={p.username}
               src={p.avatarUrl}
               size="xl"
-              className="ring-2 ring-line-strong"
+              className="shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)] ring-4 ring-stage"
             />
             <div className="min-w-0 flex-1">
               <p className="eyebrow mb-2">
@@ -79,9 +98,7 @@ export default async function ProfileLayout({ params, children }: LayoutProps<"/
                 <LinkButton href={`/login?next=/u/${p.username}`}>Sign in to follow</LinkButton>
               )}
               {p.access.canComputeCompatibility && viewer && (
-                <Suspense
-                  fallback={<div className="h-16 w-56 animate-pulse rounded-card bg-surface" />}
-                >
+                <Suspense fallback={<div className="skeleton h-16 w-56 rounded-card" />}>
                   <CompatibilityBadge username={p.username} />
                 </Suspense>
               )}

@@ -101,3 +101,16 @@ describe("user search", () => {
     expect(await searchUsers("%%")).toEqual([]);
   });
 });
+
+describe("profile banner", () => {
+  it("comes from the favourite film, and is hidden on private profiles you can't see", async () => {
+    const { getProfileBanner } = await import("@/server/services/profile-view");
+    const db = getDb();
+    await db.movie.update({ where: { tmdbId: 100 }, data: { backdropPath: "/b.jpg" } });
+    await db.favoriteMovie.create({ data: { userId: PRIV, movieId: 100, position: 0 } });
+    expect(await getProfileBanner("priv_person", STRANGER)).toBeNull();
+    expect(await getProfileBanner("priv_person", PENDING)).toBeNull();
+    expect(await getProfileBanner("priv_person", null)).toBeNull();
+    expect(await getProfileBanner("priv_person", FOLLOWER)).toBe("/b.jpg");
+  });
+});

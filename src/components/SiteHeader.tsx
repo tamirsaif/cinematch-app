@@ -1,30 +1,36 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { Container } from "./ui/Container";
 import { Wordmark } from "./Wordmark";
+import { HeaderShell } from "./HeaderShell";
+import { NavLinks } from "./NavLinks";
+import { SearchPalette } from "./search/SearchPalette";
+import { AccountMenu } from "./AccountMenu";
+import { getSessionUser } from "@/server/auth/session";
 
-const NAV = [
-  { href: "/discover", label: "Discover" },
-  { href: "/search", label: "Search" },
-];
-
-export function SiteHeader({ account }: { account?: React.ReactNode }) {
+/**
+ * Wordmark, primary nav, instant search and the account menu. On phones the nav links
+ * fold into the account menu and search becomes an icon, so nothing ever wraps.
+ */
+export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-stage/90 backdrop-blur-sm">
-      <Container className="flex h-16 items-center gap-8">
+    <HeaderShell>
+      <Container className="flex h-16 items-center gap-3 sm:gap-6">
         <Wordmark />
-        <nav aria-label="Main" className="flex items-center gap-1 text-sm">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-3 py-2 text-muted transition-colors hover:text-ink"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-3">{account}</div>
+        <Suspense fallback={<span className="hidden md:block" />}>
+          <SignedInNav />
+        </Suspense>
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <SearchPalette />
+          <Suspense fallback={<span className="skeleton size-8 rounded-full" />}>
+            <AccountMenu />
+          </Suspense>
+        </div>
       </Container>
-    </header>
+    </HeaderShell>
   );
+}
+
+async function SignedInNav() {
+  const user = await getSessionUser();
+  return <NavLinks signedIn={!!user} />;
 }

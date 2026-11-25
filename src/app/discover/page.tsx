@@ -31,7 +31,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   const feature = trending[0];
 
   return (
-    <div>
+    <div className={cn(feature && "-mt-16")}>
       {feature && (
         <Link
           href={`/movies/${feature.tmdbId}`}
@@ -44,15 +44,23 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
               fill
               priority
               sizes="100vw"
-              className="-z-10 object-cover opacity-50 transition-transform duration-[2s] ease-cinema group-hover:scale-[1.02]"
+              className="-z-20 object-cover object-[center_25%] transition-transform duration-[2s] ease-cinema group-hover:scale-[1.02]"
             />
           )}
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--color-stage)_5%,transparent_75%)]" />
-          <Container className="flex min-h-[22rem] items-end pt-24 pb-10 md:min-h-[28rem]">
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--color-stage)_0%,color-mix(in_oklab,var(--color-stage)_80%,transparent)_30%,transparent_75%),linear-gradient(to_right,color-mix(in_oklab,var(--color-stage)_75%,transparent),transparent_60%)]" />
+          <div className="absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-stage/70 to-transparent" />
+          <Container className="flex min-h-[28rem] items-end pt-28 pb-12 md:min-h-[38rem] lg:min-h-[44rem]">
             <div className="max-w-2xl animate-fade-up">
-              <p className="eyebrow mb-3 text-accent">Trending this week</p>
-              <h1 className="font-display text-display-lg">{feature.title}</h1>
-              <p className="mt-3 line-clamp-2 text-muted">{feature.overview}</p>
+              <p className="eyebrow mb-4 text-accent">#1 trending this week</p>
+              <h1 className="font-display text-[clamp(2.5rem,6vw,5.5rem)] leading-[0.95] tracking-[-0.025em] text-balance">
+                {feature.title}
+              </h1>
+              <p className="mt-5 line-clamp-2 max-w-xl text-ink/75 sm:text-lg">
+                {feature.overview}
+              </p>
+              <span className="mt-7 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-stage transition-transform group-hover:translate-x-0.5">
+                See the film <span aria-hidden>→</span>
+              </span>
             </div>
           </Container>
         </Link>
@@ -122,7 +130,7 @@ function Filters({
 }) {
   const chip = (active: boolean) =>
     cn(
-      "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+      "shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors",
       active
         ? "border-accent bg-accent-soft text-accent-strong"
         : "border-line text-muted hover:border-line-strong hover:text-ink",
@@ -135,8 +143,12 @@ function Filters({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort">
-        <span className="eyebrow mr-2 w-16">Sort</span>
+      <div
+        className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        role="group"
+        aria-label="Sort"
+      >
+        <span className="eyebrow mr-2 w-16 shrink-0">Sort</span>
         {(Object.keys(SORTS) as (keyof typeof SORTS)[]).map((key) => (
           <Link
             key={key}
@@ -148,8 +160,12 @@ function Filters({
           </Link>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Decade">
-        <span className="eyebrow mr-2 w-16">Decade</span>
+      <div
+        className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        role="group"
+        aria-label="Decade"
+      >
+        <span className="eyebrow mr-2 w-16 shrink-0">Decade</span>
         <Link
           href={discoverHref({ ...params, yearFrom: undefined, yearTo: undefined, page: 1 })}
           className={chip(!params.yearFrom)}
@@ -168,8 +184,12 @@ function Filters({
         ))}
       </div>
       {genres.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Genres">
-          <span className="eyebrow mr-2 w-16">Genre</span>
+        <div
+          className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          role="group"
+          aria-label="Genres"
+        >
+          <span className="eyebrow mr-2 w-16 shrink-0">Genre</span>
           {genres.map((g) => (
             <Link
               key={g.id}
