@@ -16,10 +16,10 @@ sign-in), and **Vercel** (hosting), plus a GitHub repository.
 2. **Project Settings → API**: copy the Project URL → `NEXT_PUBLIC_SUPABASE_URL`, the
    `anon` / publishable key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the `service_role` /
    secret key → `SUPABASE_SERVICE_ROLE_KEY`.
-3. **Connect** (top bar) → ORMs / connection strings:
+3. **Connect** (top bar) → ORMs / connection strings (replace `[YOUR-PASSWORD]` with the
+   database password):
    - Transaction pooler (port **6543**) → `DATABASE_URL`
    - Session pooler (port **5432**) → `DIRECT_URL`
-     Replace `[YOUR-PASSWORD]` with the database password.
 4. **Authentication → URL Configuration**:
    - Site URL: your production URL (e.g. `https://cinematch.vercel.app`)
    - Redirect URLs: add `http://localhost:3000/**` and `https://*-<your-vercel-team>.vercel.app/**`
