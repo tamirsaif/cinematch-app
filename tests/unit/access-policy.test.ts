@@ -65,7 +65,10 @@ describe("access policy: public profile", () => {
 });
 
 describe("access policy: watchlist visibility", () => {
-  const withWatchlist = (isPrivate: boolean, watchlistVisibility: AccessTarget["watchlistVisibility"]) => ({
+  const withWatchlist = (
+    isPrivate: boolean,
+    watchlistVisibility: AccessTarget["watchlistVisibility"],
+  ) => ({
     id: OWNER,
     isPrivate,
     watchlistVisibility,

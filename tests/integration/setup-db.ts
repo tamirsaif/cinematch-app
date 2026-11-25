@@ -5,7 +5,9 @@
 import { afterAll, beforeAll, vi } from "vitest";
 import { createTestDb } from "./test-db";
 
-export const testDb: { current: Awaited<ReturnType<typeof createTestDb>> | null } = { current: null };
+export const testDb: { current: Awaited<ReturnType<typeof createTestDb>> | null } = {
+  current: null,
+};
 
 vi.mock("@/server/db", () => ({
   get db() {

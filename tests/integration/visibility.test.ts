@@ -31,7 +31,11 @@ beforeAll(async () => {
       { followerId: FOLLOWER, followingId: PRIV, status: "ACCEPTED" },
     ],
   });
-  for (const [userId, rating] of [[PUB, 8], [PRIV, 2], [STRANGER, 6]] as const) {
+  for (const [userId, rating] of [
+    [PUB, 8],
+    [PRIV, 2],
+    [STRANGER, 6],
+  ] as const) {
     await db.watchEntry.create({ data: { userId, movieId: 100, rating } });
   }
   await db.review.create({ data: { userId: PUB, movieId: 100, body: "public review" } });
@@ -62,7 +66,9 @@ describe("policy filter agrees with the pure policy", () => {
     for (const viewer of [null, STRANGER, PENDING, FOLLOWER, PRIV]) {
       const access = await getProfileAccess(viewer, priv);
       const page = await getVisibleReviews(100, viewer);
-      expect(page.reviews.some((r) => r.author.username === "priv_person")).toBe(access.canViewFull);
+      expect(page.reviews.some((r) => r.author.username === "priv_person")).toBe(
+        access.canViewFull,
+      );
     }
   });
 });
@@ -79,7 +85,13 @@ describe("user search", () => {
   it("finds private accounts but returns only minimal-card fields", async () => {
     const [hit] = await searchUsers("priv");
     expect(hit.username).toBe("priv_person");
-    expect(Object.keys(hit).sort()).toEqual(["avatarUrl", "displayName", "id", "isPrivate", "username"]);
+    expect(Object.keys(hit).sort()).toEqual([
+      "avatarUrl",
+      "displayName",
+      "id",
+      "isPrivate",
+      "username",
+    ]);
   });
   it("matches underscores in usernames", async () => {
     expect((await searchUsers("pub_")).map((u) => u.username)).toEqual(["pub_person"]);
