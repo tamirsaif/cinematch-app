@@ -117,9 +117,22 @@ export function storeMovie(details: TmdbMovieDetails) {
   return storeMovieWith(db, details);
 }
 
-async function refreshMovie(tmdbId: number) {
-  const details = await fetchDetails(tmdbId);
-  if (details) await storeMovie(details);
+// A detail page and a recommendation run can miss the same row concurrently.
+// Share both the upstream request and the write within this server instance.
+const pendingWrites = new Map<number, Promise<boolean>>();
+
+function fetchAndStoreMovie(tmdbId: number): Promise<boolean> {
+  const pending = pendingWrites.get(tmdbId);
+  if (pending) return pending;
+
+  const write = (async () => {
+    const details = await fetchDetails(tmdbId);
+    if (!details || details.adult) return false;
+    await storeMovie(details);
+    return true;
+  })().finally(() => pendingWrites.delete(tmdbId));
+  pendingWrites.set(tmdbId, write);
+  return write;
 }
 
 function isStale(cachedAt: Date) {
@@ -132,23 +145,22 @@ export async function getMovieDetail(tmdbId: number): Promise<MovieDetail | null
   if (row) {
     if (isStale(row.cachedAt)) {
       after(() =>
-        refreshMovie(tmdbId).catch((e) => console.error("TMDB refresh failed", tmdbId, e)),
+        fetchAndStoreMovie(tmdbId).catch((e) => console.error("TMDB refresh failed", tmdbId, e)),
       );
     }
     return toDetail(row);
   }
-  const details = await fetchDetails(tmdbId);
-  if (!details || details.adult) return null;
-  await storeMovie(details);
+  if (!(await fetchAndStoreMovie(tmdbId))) return null;
   const stored = await loadMovieRow(tmdbId);
   return stored ? toDetail(stored) : null;
 }
 
 /**
  * Make sure every id has a cache row (needed before writing rows that reference movies,
- * and to get credits/keywords for recommendation candidates). Returns the ids that exist.
+ * and to get credits/keywords for recommendation candidates). Returns all cached ids
+ * plus successful fetches, spending maxNew on missing ids in input order.
  */
-export async function ensureMoviesCached(ids: number[]): Promise<Set<number>> {
+export async function ensureMoviesCached(ids: number[], maxNew = ids.length): Promise<Set<number>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Set();
   const existing = await db.movie.findMany({
@@ -156,13 +168,10 @@ export async function ensureMoviesCached(ids: number[]): Promise<Set<number>> {
     select: { tmdbId: true },
   });
   const have = new Set(existing.map((m) => m.tmdbId));
-  const missing = unique.filter((id) => !have.has(id));
+  const missing = unique.filter((id) => !have.has(id)).slice(0, maxNew);
 
   const fetched = await mapSettled(missing, async (id) => {
-    const details = await fetchDetails(id);
-    if (!details || details.adult) return null;
-    await storeMovie(details);
-    return id;
+    return (await fetchAndStoreMovie(id)) ? id : null;
   });
   for (const id of fetched) if (id !== null) have.add(id);
   return have;
@@ -194,6 +203,6 @@ export async function pruneUnusedMovies(): Promise<number> {
     select: { tmdbId: true },
     take: 100,
   });
-  await mapSettled(old, (m) => refreshMovie(m.tmdbId));
+  await mapSettled(old, (m) => fetchAndStoreMovie(m.tmdbId));
   return count;
 }
