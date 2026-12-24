@@ -49,7 +49,7 @@ export function SiteFooter() {
       </Container>
       <div className="border-t border-line">
         <Container className="flex flex-col gap-4 py-6 text-xs text-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} CineMatch · A non-commercial portfolio project</p>
+          <p>© {new Date().getFullYear()} CineMatch</p>
           <div className="flex items-center gap-3">
             <a
               href="https://www.themoviedb.org"
