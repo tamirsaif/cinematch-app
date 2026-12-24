@@ -47,14 +47,15 @@ The Google button stays hidden until `NEXT_PUBLIC_GOOGLE_SIGN_IN="true"`.
 
 ```bash
 cp .env.example .env.local      # then fill it in
-npm install
+npm ci
 npm run db:deploy               # apply migrations to Supabase
 npm run db:seed                 # optional: ~150 films and 12 demo users (takes ~1 min)
 npm run dev                     # http://localhost:3000
 ```
 
-Tests need no accounts: `npm test` runs unit tests and integration tests against an
-in-process Postgres (PGlite).
+Tests use in-process Postgres (PGlite) and need no accounts. The CI command
+`npm test -- --maxWorkers=2 --hookTimeout=60000` allows time for database setup on
+shared runners.
 
 ## 5. Deploy on Vercel
 
@@ -64,6 +65,20 @@ in-process Postgres (PGlite).
 3. Deploy. Migrations are not run on deploy on purpose (a bad migration shouldn't ship
    silently): run `npm run db:deploy` locally against the production database when the
    schema changes.
+
+### Release checks
+
+- Run lint, type checking and the test suite. Run `npm run build` from a machine that
+  can download the Prisma schema engine and the Fraunces and Inter files from Google
+  Fonts. Next.js fetches the fonts while compiling the production build.
+- Confirm the Vercel environment has the pooled database URL and the intended Supabase
+  project, TMDB token and public site URL. Keep database credentials, the Supabase
+  service-role key, the TMDB token and `CRON_SECRET` server-side. Use separate development
+  or preview credentials when testing user flows.
+- Check that `/api/health` returns HTTP 200, then smoke-test sign-in, a film detail and
+  recommendations on the target environment. Verify the scheduled call in Vercel
+  logs. A regular health response confirms the database connection, while cache
+  pruning requires the authenticated cron request.
 
 ## Keeping the demo awake
 

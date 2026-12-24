@@ -75,7 +75,7 @@ async function compute(userId: string, fp: string): Promise<Snapshot> {
   const exclude = new Set([...diary.map((d) => d.movie.id), ...watchlist.map((w) => w.movieId)]);
 
   const candidateIds = await gatherCandidates(profile, seeds, exclude);
-  const cached = await ensureMoviesCached(candidateIds);
+  const cached = await ensureMoviesCached(candidateIds, NEW_FETCH_BUDGET);
   const rows = await db.movie.findMany({
     where: { tmdbId: { in: [...cached] } },
     include: featureInclude,
@@ -137,17 +137,7 @@ async function gatherCandidates(
     for (const c of byDirector) ids.add(c.movieId);
   }
 
-  // Prefer candidates already cached, then spend the fetch budget on the rest.
-  const all = [...ids].filter((id) => !exclude.has(id));
-  const alreadyCached = new Set(
-    (await db.movie.findMany({ where: { tmdbId: { in: all } }, select: { tmdbId: true } })).map(
-      (m) => m.tmdbId,
-    ),
-  );
-  return [
-    ...all.filter((id) => alreadyCached.has(id)),
-    ...all.filter((id) => !alreadyCached.has(id)).slice(0, NEW_FETCH_BUDGET),
-  ];
+  return [...ids].filter((id) => !exclude.has(id));
 }
 
 /** Attach display data (title, poster) to the stored recommendations. */
