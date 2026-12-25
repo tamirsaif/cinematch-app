@@ -24,7 +24,7 @@ median, and p95 uses the nearest rank.
 ## Results
 
 Measured on the same x86-64 cloud instance (Intel Xeon Platinum 8573C, Node.js 24.22.3).
-The baseline used the original cache code at `946055a` with the same benchmark harness.
+The baseline used the original cache code at [`fc2b2b3`](https://github.com/tamirsaif/cinematch-app/commit/fc2b2b3) with the same benchmark harness.
 
 | Path | Before p50 / p95 (ms) | After p50 / p95 (ms) | Before / after upstream calls across 20 samples |
 | --- | ---: | ---: | ---: |

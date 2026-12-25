@@ -1,6 +1,6 @@
 # CineMatch handoff
 
-State as of **2026-12-06**, at commit `83f3e09` on `main` (in sync with
+State as of **2026-12-06**, at commit [`8ba3249`](https://github.com/tamirsaif/cinematch-app/commit/8ba3249) on `main` (in sync with
 `origin/main`, working tree clean). Written for the next coding agent. Read `AGENTS.md`
 first for the rules; this file is the "what exists and why" picture.
 

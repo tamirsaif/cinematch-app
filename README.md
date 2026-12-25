@@ -1,41 +1,81 @@
 # CineMatch
 
-CineMatch is a social film diary. Log and rate films, see a taste profile based on your
-ratings, and discover films with explanations tied to what you enjoyed. Compare your
-taste with other viewers when there is enough evidence to give a useful estimate.
+**[Try the live demo](https://cinematch-ivory-six.vercel.app) · [View CI runs](https://github.com/tamirsaif/cinematch-app/actions/workflows/ci.yml) · [Explore the architecture](docs/ARCHITECTURE.md)**
 
-[Live demo](https://cinematch-ivory-six.vercel.app)
+CineMatch is a social film diary that explains what to watch next. Rate a film,
+see which themes and filmmakers stand out in your history, and compare your taste
+with friends.
 
-![CineMatch About page showing the signed-out interface and taste profile explanation](docs/screenshots/about.webp)
+![Dune: Part Two with its synopsis, themes and a four-and-a-half-star diary rating](docs/screenshots/details.webp)
 
-## Engineering highlights
+**Next.js · TypeScript · PostgreSQL · Prisma · Supabase · Tailwind CSS**
 
-- **Explainable recommendations.** The TypeScript scorer uses five feature dimensions,
-  a Bayesian quality prior, and a per-director diversity cap. It ties recommendations
-  to positively rated films and the features they share.
-- **Privacy in database queries.** One server-side access policy controls what viewers
-  can see. PostgreSQL row-level security denies direct table access to browser roles.
-  Integration tests exercise visibility, following, diary behavior and schema
-  constraints against PGlite.
-- **Cache-aware reads.** A 24-hour recommendation snapshot is invalidated by diary and
-  watchlist changes. TMDB detail reads use a PostgreSQL cache with background refresh.
-  Overlapping misses for the same film share one upstream request and cache write per
-  server instance.
-- **Secret-free CI.** GitHub Actions installs locked dependencies and runs ESLint,
-  TypeScript, Vitest and the Python evaluation tests without a hosted test database.
+## From a rating to a recommendation
 
-## Architecture
+The dashboard leads with one film and the reasons behind it. Here, a high rating
+for *Captain America: Civil War* helps put *Avengers: Endgame* at the top of the list.
 
-Next.js App Router renders the application. Server components and server actions
-call business logic in `src/server/services/`. Server-side Prisma connects to
-PostgreSQL on Supabase. Supabase Auth handles sessions, and Supabase Storage holds
-avatars. TMDB supplies film metadata, while `src/algorithms/` contains pure functions
-for taste profiles, recommendations and compatibility.
+![Signed-in dashboard featuring Avengers: Endgame and three reasons for the pick](docs/screenshots/dashboard.webp)
 
-See [architecture and access rules](docs/ARCHITECTURE.md) and
-[scoring formulas](docs/ALGORITHMS.md).
+Expand a recommendation to see the connections. For *Dune*, the trail leads back
+to *Dune: Part Two*, director Denis Villeneuve and two recurring themes.
 
-## Offline evaluation
+![Six recommendations with the explanation for Dune expanded](docs/screenshots/recommendations.webp)
+
+### A taste profile built from the diary
+
+Across 42 logged films and 38 ratings, this viewer rates adventure and science fiction
+above their own average. The genre chart separates what they enjoy from what they
+watch most often. Comparisons between viewers also show confidence and withhold a
+score when there is too little evidence.
+
+![Taste profile with genre preferences, rating distribution, decades and recurring themes](docs/screenshots/portrait.webp)
+
+| Discover films | Revisit the diary |
+| --- | --- |
+| [![Discover page featuring the top trending film](docs/screenshots/discover.webp)](docs/screenshots/discover.webp) | [![Watched films with poster art, release years and star ratings](docs/screenshots/diary.webp)](docs/screenshots/diary.webp) |
+| Browse trending films or narrow the catalogue with filters. | Switch between all watched films and rated entries. |
+
+*Captured from the running app with a fictional local profile, generated diary entries and TMDB film data.*
+
+## Engineering decisions
+
+- **Explainable ranking.** The TypeScript scorer weighs genres, keywords, directors,
+  cast and release decade. A Bayesian prior accounts for film quality, and a cap on
+  films per director keeps one filmmaker from dominating the list.
+- **Server-side privacy.** A shared access policy checks visibility before loading
+  another viewer’s diary for comparison. PostgreSQL row-level security denies direct
+  table access to browser roles. PGlite integration tests cover access rules, follows,
+  diary actions and schema constraints.
+- **Cache invalidation.** Recommendation snapshots last up to 24 hours. Diary and
+  watchlist changes invalidate them earlier. The TMDB detail cache refreshes stale
+  entries in the background and shares overlapping requests within a server instance.
+- **Credential-free CI.** GitHub Actions installs locked dependencies and runs lint,
+  type checks, Vitest and Python tests without a hosted database or app credentials.
+
+### Architecture
+
+Next.js App Router pages and server actions call the [service layer](src/server/services).
+Prisma handles PostgreSQL queries. Supabase provides authentication and avatar storage.
+TMDB supplies film metadata. The [ranking and compatibility algorithms](src/algorithms)
+operate on plain data, so tests can exercise them without network or database access.
+
+[Architecture and privacy policy](docs/ARCHITECTURE.md) · [Scoring formulas](docs/ALGORITHMS.md) · [Integration tests](tests/integration)
+
+## Performance and evaluation
+
+### Cache benchmark
+
+Four overlapping cold reads of the same film went from **four upstream calls to one**
+per sample. Median latency fell **38%**, from **101.74 ms to 63.03 ms**.
+A warm recommendation snapshot served repeat reads with zero upstream calls.
+
+The benchmark used 20 samples per path after warm-up, an in-process PostgreSQL
+database (PGlite) and a simulated 40 ms upstream delay. The improvement applies
+to overlapping film requests. Cold recommendation generation had a higher median
+and a lower p95. [Methodology, timings and reproduction command](docs/CACHE-BENCHMARK.md)
+
+### Offline recommendation evaluation
 
 The September 2018 MovieLens latest-small release contains 100,836 ratings. The
 chronological evaluation scored 27 users with sufficient training history and a
@@ -52,18 +92,10 @@ popularity. This evaluation uses only genres, decades and a training-derived rat
 prior, so it does not measure the full production pipeline. The dataset, split,
 metrics and reproduction commands are in the [evaluation notes](notebooks/README.md).
 
-## Cache benchmark
-
-In a 20-sample benchmark against local PostgreSQL with a 40 ms stubbed upstream
-delay, four concurrent cold requests for one movie went from **four upstream calls
-to one**, and median latency fell from **101.74 ms to 63.03 ms**. A fresh recommendation
-snapshot served repeat reads with zero upstream calls. Full timings, request counts
-and the test command are in the [benchmark notes](docs/CACHE-BENCHMARK.md).
-
 ## Run locally
 
-Use Node.js 24 to match CI. Run commands from the repository root. For the full app,
-fill in `.env.local` with credentials for a development Supabase project and TMDB.
+Use Node.js 24 to match CI. From the repository root, follow the
+[setup guide](docs/SETUP.md) to configure a development Supabase project and TMDB.
 Email/password works without Google Cloud. Google sign-in is optional.
 Use the transaction pooler (6543) for `DATABASE_URL` and the session pooler (5432)
 for `DIRECT_URL`.
@@ -71,7 +103,7 @@ for `DIRECT_URL`.
 ```bash
 npm ci
 cp -n .env.example .env.local
-# Confirm both database URLs target the same development project.
+# Fill in .env.local and confirm both URLs point to the same development database.
 npm run db:deploy
 npm run dev
 ```
@@ -87,7 +119,7 @@ demo data, and environment variable details.
 | `python3 -B -m unittest discover -s notebooks` | Evaluation protocol and metric regression tests |
 | `npm run build` | Production build with Prisma generation and Google Fonts downloads |
 
-The automated checks require no app credentials. Production deployment uses Vercel
+The CI checks require no app credentials. Production deployment uses Vercel
 and keeps database migrations separate from the build.
 
 ---
