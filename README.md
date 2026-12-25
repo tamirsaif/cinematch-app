@@ -64,11 +64,14 @@ and the test command are in the [benchmark notes](docs/CACHE-BENCHMARK.md).
 
 Use Node.js 24 to match CI. Run commands from the repository root. For the full app,
 fill in `.env.local` with credentials for a development Supabase project and TMDB.
+Email/password works without Google Cloud. Google sign-in is optional.
+Use the transaction pooler (6543) for `DATABASE_URL` and the session pooler (5432)
+for `DIRECT_URL`.
 
 ```bash
 npm ci
-cp .env.example .env.local
-# Fill in .env.local and confirm DIRECT_URL targets your development database.
+cp -n .env.example .env.local
+# Confirm both database URLs target the same development project.
 npm run db:deploy
 npm run dev
 ```

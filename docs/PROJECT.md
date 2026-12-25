@@ -25,7 +25,7 @@ check the app, tests and deployed preview. Document setup, verification and open
 | Frontend + backend | Next.js (App Router) with TypeScript. Server-side logic lives in server actions and route handlers, not in client code. |
 | Database | PostgreSQL hosted on **Supabase** |
 | ORM and migrations | Prisma |
-| Auth | **Supabase Auth**, with both email+password and Google sign-in. Email verification and password reset must work. |
+| Auth | **Supabase Auth**, with email/password and optional Google sign-in. Email verification and password reset must work. |
 | File storage | Supabase Storage (profile pictures) |
 | Styling | Tailwind CSS plus a custom design system (see section 7) |
 | Movie data | TMDB API (see section 8) |
@@ -40,7 +40,7 @@ check the app, tests and deployed preview. Document setup, verification and open
 Supabase is used for **Postgres, Auth and Storage**. It is NOT used as a way for the browser to query tables directly.
 
 - All data access goes through our own server code (Prisma, using the database connection string).
-- All authorization and privacy decisions are made in ONE server-side module (section 4). The spec requires privacy to be enforced on the backend, and this keeps that logic in code I can read, test and learn from.
+- All authorization and privacy decisions are made in ONE server-side module (section 4). Keep the policy independently testable.
 - As defense in depth: enable Row Level Security (RLS) on every table with no permissive policies for the `anon` and `authenticated` roles. Then even a leaked public key cannot read data directly. Document it in `docs/ARCHITECTURE.md`.
 - Use the pooled connection string for the running app and the direct connection string for migrations. Document why.
 - Supabase free projects pause after a period of inactivity. Note how to handle this for a portfolio demo.
@@ -134,22 +134,26 @@ Premium cinematic dark UI with a distinctive identity, not a Letterboxd clone an
 
 ## 9. Environment variables (finalize in `.env.example`)
 
-Expected, to be confirmed:
-- `DATABASE_URL` (Supabase pooled connection)
-- `DIRECT_URL` (Supabase direct connection, for migrations)
+See [Setup](SETUP.md) for configuration instructions.
+
+- `DATABASE_URL` (app, transaction pooler on port 6543)
+- `DIRECT_URL` (migrations and seed, session pooler on port 5432)
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (server only, never exposed to the client)
 - `TMDB_READ_ACCESS_TOKEN`
 - `NEXT_PUBLIC_SITE_URL`
-- Google OAuth client id and secret, configured in the Supabase dashboard
+- `CRON_SECRET` (optional, enables cache pruning)
+- `NEXT_PUBLIC_GOOGLE_SIGN_IN` (optional, defaults to false)
+
+Configure optional Google OAuth credentials in the Supabase dashboard.
 
 Never commit `.env*` files (except `.env.example`). Make sure only `NEXT_PUBLIC_` variables reach the browser.
 
 ## 10. Phases (build all of them, in order)
 
 0. **Foundation**: repo, Next.js + TypeScript + Tailwind, lint/format, Vitest, `.env.example`, design tokens, first deploy to Vercel
-1. **Database and auth**: Prisma schema + migrations, Supabase Auth (email and Google), profile creation, session helpers, RLS deny-all
+1. **Database and auth**: Prisma schema + migrations, Supabase Auth (email and optional Google), profile creation, session helpers, RLS deny-all
 2. **TMDB integration**: client, caching, search, movie detail page, genres/trending
 3. **Core movie actions**: watched, ratings, reviews (create/edit/delete), watchlist
 4. **Profiles v1**: username/bio/avatar (initials default + upload), favorites, activity lists

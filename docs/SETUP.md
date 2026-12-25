@@ -1,7 +1,9 @@
 # Setting up CineMatch
 
-You need four free accounts: **Supabase**, **TMDB**, **Google Cloud** (for Google
-sign-in), and **Vercel** (hosting), plus a GitHub repository.
+For local development, create **Supabase** and **TMDB** accounts. Copy `.env.example`
+to `.env.local` once and enter credentials only in the local copy. Skip section 3
+for email/password authentication. GitHub and Vercel are only needed for the deployment
+workflow in section 5.
 
 ## 1. TMDB
 
@@ -16,14 +18,19 @@ sign-in), and **Vercel** (hosting), plus a GitHub repository.
 2. **Project Settings → API**: copy the Project URL → `NEXT_PUBLIC_SUPABASE_URL`, the
    `anon` / publishable key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the `service_role` /
    secret key → `SUPABASE_SERVICE_ROLE_KEY`.
-3. **Connect** (top bar) → ORMs / connection strings (replace `[YOUR-PASSWORD]` with the
-   database password):
-   - Transaction pooler (port **6543**) → `DATABASE_URL`
-   - Session pooler (port **5432**) → `DIRECT_URL`
+3. Open **Connect** in the development project. Copy both Supabase pooler URLs into
+   `.env.local`. Keep the supplied host and username. Replace the password placeholder
+   with the database password, percent-encoding special characters in the password only.
+   - `DATABASE_URL` uses the **transaction pooler** (port **6543**) for app queries.
+     To match the deployment described in `HANDOFF.md`, append `?pgbouncer=true`.
+     If the URL already has query parameters, append `&pgbouncer=true` instead.
+   - `DIRECT_URL` uses the **session pooler** (port **5432**) for Prisma migrations
+     and the seed script. Both fall back to `DATABASE_URL` if this variable is absent.
+     Set both explicitly and verify the project reference before either command writes data.
 4. **Authentication → URL Configuration**:
-   - Site URL: your production URL (e.g. `https://cinematch.vercel.app`)
-   - Redirect URLs: add `http://localhost:3000/**` and `https://*-<your-vercel-team>.vercel.app/**`
-     (preview deploys) and `https://<your-production-domain>/**`.
+   - Site URL: use `http://localhost:3000` for local development or the deployed URL for production. Match `NEXT_PUBLIC_SITE_URL` to that environment.
+   - Redirect URLs: allow `http://localhost:3000/**` for development. Add the production
+     domain for deployment and only trusted preview URLs if needed.
 5. **Authentication → Email templates** (recommended, so links work when opened on a
    different device): in "Confirm signup" replace the link with
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding`
@@ -34,19 +41,21 @@ sign-in), and **Vercel** (hosting), plus a GitHub repository.
 
 ## 3. Google sign-in (optional, can be done later)
 
-The Google button stays hidden until `NEXT_PUBLIC_GOOGLE_SIGN_IN="true"`.
+Leave `NEXT_PUBLIC_GOOGLE_SIGN_IN` unset or `false` to keep the button hidden.
 
 1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID →
    Web application.
 2. Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
    (Supabase shows the exact value on the Google provider page).
 3. Paste the client ID and secret into Supabase → Authentication → Sign In / Providers
-   → Google, and enable it.
+   → Google, and enable it. Keep these credentials in Supabase.
+4. Set `NEXT_PUBLIC_GOOGLE_SIGN_IN="true"` in `.env.local` and restart the development
+   server. For deployment, set the flag in Vercel and rebuild.
 
 ## 4. Local development
 
 ```bash
-cp .env.example .env.local      # then fill it in
+cp -n .env.example .env.local   # preserves existing settings
 npm ci
 npm run db:deploy               # apply migrations to Supabase
 npm run db:seed                 # optional: ~150 films and 12 demo users (takes ~1 min)
@@ -60,8 +69,10 @@ shared runners.
 ## 5. Deploy on Vercel
 
 1. Push the repo to GitHub, then on vercel.com → Add New → Project → import it.
-2. Add every variable from `.env.example` in Project → Settings → Environment Variables
-   (set `NEXT_PUBLIC_SITE_URL` to the production URL; add `CRON_SECRET`).
+2. In Project → Settings → Environment Variables, set the app values for each environment.
+   Use the production site URL for Production and separate development credentials for previews.
+   Keep `DIRECT_URL` local for manual migrations. Set `CRON_SECRET` for cache pruning
+   and enable the Google flag only after configuring the provider.
 3. Deploy. Migrations are not run on deploy on purpose (a bad migration shouldn't ship
    silently): run `npm run db:deploy` locally against the production database when the
    schema changes.
